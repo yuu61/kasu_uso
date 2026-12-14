@@ -6,6 +6,9 @@
 # API Keys and credentials
 API_KEY.credential
 *.credential
+.env.*
+.env
+!.env.example
 
 # User-specific files
 *.rsuser

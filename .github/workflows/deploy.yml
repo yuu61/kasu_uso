@@ -32,12 +32,22 @@ jobs:
       - name: Publish
         run: dotnet publish ./kasu_uso.csproj -c Release -o publish
 
-      - name: Inject API credential
+      # アプリは起動時に作業ディレクトリ（publish）の .env を読む。
+      # scp の rm: true で配置先は毎回消えるため、手置きではなくここで作る。
+      # 値が空のもの（未設定のシークレット・変数）は書き出さない。
+      - name: Write .env
         env:
-          API_CREDENTIAL: ${{ secrets.API_CREDENTIAL }}
+          OPENAI_API_KEY: ${{ secrets.API_CREDENTIAL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_CREDENTIAL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
         run: |
-          echo -n "$API_CREDENTIAL" > publish/API_KEY.credential
-          chmod 600 publish/API_KEY.credential
+          umask 077
+          {
+            [ -n "$LLM_PROVIDER" ] && printf 'Llm__Provider=%s\n' "$LLM_PROVIDER"
+            [ -n "$OPENAI_API_KEY" ] && printf 'OPENAI_API_KEY=%s\n' "$OPENAI_API_KEY"
+            [ -n "$ANTHROPIC_API_KEY" ] && printf 'ANTHROPIC_API_KEY=%s\n' "$ANTHROPIC_API_KEY"
+            true
+          } > publish/.env
 
       - name: Copy files via SSH
         uses: appleboy/scp-action@v1
@@ -67,4 +77,5 @@ jobs:
           key: ${{ secrets.HOGE_SERVER }}
           script: |
             sleep 5
+            test -s /home/hoge/app/bin/Release/net10.0/publish/.env || { echo ".env was not deployed"; exit 1; }
             curl -f http://localhost:5000/ || exit 1
