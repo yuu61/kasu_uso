@@ -24,6 +24,11 @@ internal sealed class PrometheusMetrics : IUsageMetrics, IMetricsCatalog, ILlmAp
         "OpenAI API",
         Histogram.LinearBuckets(0.1, 0.1, 20)); // 0.1秒から2秒まで0.1秒刻み
 
+    private readonly ApiMetrics _anthropicApi = ApiMetrics.Create(
+        "anthropic",
+        "Claude API",
+        [0.25, 0.5, 1, 2, 3, 5, 8, 13, 20, 30, 60]); // 思考を伴うため OpenAI より広めに取る
+
     // ユーザー操作関連メトリクス
     private readonly Counter _messagesSentCounter = Metrics
         .CreateCounter("kasu_uso_messages_sent_total", "送信されたメッセージ数");
@@ -102,12 +107,17 @@ internal sealed class PrometheusMetrics : IUsageMetrics, IMetricsCatalog, ILlmAp
     {
         ["セッション"] = "kasu_uso_active_sessions_total, kasu_uso_sessions_total",
         ["OpenAI API"] = _openAiApi.Names,
+        ["Claude API"] = _anthropicApi.Names,
         ["ユーザー操作"] = "kasu_uso_messages_sent_total, kasu_uso_generate_button_clicks_total",
         ["パフォーマンス"] = "kasu_uso_page_load_duration_seconds, kasu_uso_errors_total",
         ["ビジネス"] = "kasu_uso_month_selections_total, kasu_uso_share_button_clicks_total",
     };
 
-    private ApiMetrics ApiMetricsFor(LlmProvider provider) => _openAiApi;
+    private ApiMetrics ApiMetricsFor(LlmProvider provider) => provider switch
+    {
+        LlmProvider.Anthropic => _anthropicApi,
+        _ => _openAiApi,
+    };
 
     private sealed record ApiMetrics(Counter Calls, Histogram Duration, Counter Errors, string Names)
     {
