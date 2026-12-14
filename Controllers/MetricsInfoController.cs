@@ -1,4 +1,4 @@
-﻿using kasu_uso.Services;
+﻿using kasu_uso.Application;
 using Microsoft.AspNetCore.Mvc;
 
 namespace kasu_uso.Controllers;
@@ -7,17 +7,17 @@ namespace kasu_uso.Controllers;
 [Route("api/[controller]")]
 public class MetricsInfoController : ControllerBase
 {
-    private readonly MetricsService _metricsService;
+    private readonly IMetricsCatalog _metricsCatalog;
 
-    public MetricsInfoController(MetricsService metricsService)
+    public MetricsInfoController(IMetricsCatalog metricsCatalog)
     {
-        _metricsService = metricsService;
+        _metricsCatalog = metricsCatalog;
     }
 
     [HttpGet]
     public IActionResult GetMetricsInfo()
     {
-        var metricsInfo = _metricsService.GetMetricsInfo();
+        var metricsInfo = _metricsCatalog.GetMetricsInfo();
         return Ok(new
         {
             message = "以下のPrometheusメトリクスが利用可能です。/metricsエンドポイントで確認できます。",

@@ -1,5 +1,6 @@
-﻿using kasu_uso.Components;
-using kasu_uso.Services;
+﻿using kasu_uso.Application;
+using kasu_uso.Components;
+using kasu_uso.Infrastructure;
 using Prometheus;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,9 +11,9 @@ builder.Services.AddRazorComponents()
 
 builder.Services.AddControllers();
 
-// Prometheusメトリクスサービスを追加
-builder.Services.AddSingleton<MetricsService>();
-builder.Services.AddScoped<KasuUsoService>();
+// ユースケース（アプリケーション層）と、生成AI・メトリクスの実装（インフラ層）を登録
+builder.Services.AddKasuUsoApplication();
+builder.Services.AddKasuUsoInfrastructure();
 
 var app = builder.Build();
 

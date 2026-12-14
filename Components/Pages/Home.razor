@@ -1,7 +1,7 @@
 ﻿@page "/"
-@using kasu_uso.Services
-@inject KasuUsoService KasuUsoService
-@inject MetricsService MetricsService
+@using kasu_uso.Domain
+@inject GenerateKasuUsoUseCase GenerateKasuUso
+@inject IUsageMetrics UsageMetrics
 @inject ILogger<Home> Logger
 @inject IJSRuntime JSRuntime
 @attribute [System.ComponentModel.Description("ja")]
@@ -51,11 +51,20 @@
         GitHub<br>yuu61/kasu_uso
     </a>
 
-    <!-- ChatGPT APIのレスポンスを画面中央に表示 -->
+    <!-- 生成AIのレスポンスを画面中央に表示（HTMLとしては解釈せず、改行だけを反映する） -->
     <div class="response-container">
         @if (!string.IsNullOrEmpty(ChatResponse))
         {
-            <a>@((MarkupString)ChatResponse)</a>
+            <a>
+                @foreach (var (line, index) in ChatResponse.Split('\n').Select((line, index) => (line, index)))
+                {
+                    @if (index > 0)
+                    {
+                        <br />
+                    }
+                    @line
+                }
+            </a>
         }
     </div>
 
@@ -167,30 +176,17 @@
         }
     }
 
+    /// <summary>画面に表示している本文（嘘またはエラー文言）。改行は "\n"。</summary>
     private string ChatResponse { get; set; } = string.Empty;
     private string Keyword { get; set; } = string.Empty;
     private bool IsMenuOpen { get; set; } = false;
     private bool _showCheckmark = false;
 
-    private string _selectedMonth = "Auto";
+    private SeasonMonth _seasonMonth = SeasonMonth.Auto;
     public string SelectedMonth
     {
-        get => _selectedMonth;
-        set
-        {
-            if (value == "Auto")
-            {
-                _selectedMonth = "Auto";
-            }
-            else if (int.TryParse(value, out var m))
-            {
-                _selectedMonth = Math.Clamp(m, 1, 12).ToString();
-            }
-            else
-            {
-                _selectedMonth = "Auto";
-            }
-        }
+        get => _seasonMonth.Value;
+        set => _seasonMonth = SeasonMonth.Parse(value);
     }
 
     private bool IsLoading { get; set; }
@@ -200,33 +196,33 @@
         IsMenuOpen = !IsMenuOpen;
     }
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         _pageLoadStopwatch.Start();
-        
+
         // セッションIDを生成してメトリクスに記録
         _sessionId = Guid.NewGuid().ToString();
-        MetricsService.IncrementActiveSession(_sessionId);
+        UsageMetrics.SessionStarted(_sessionId);
 
-        try
-        {
-            await KasuUsoService.EnsureApiKeyAsync();
-        }
-        finally
-        {
-            _pageLoadStopwatch.Stop();
-            MetricsService.RecordPageLoadTime(_pageLoadStopwatch.Elapsed.TotalSeconds);
-        }
+        _pageLoadStopwatch.Stop();
+        UsageMetrics.PageLoaded(_pageLoadStopwatch.Elapsed);
     }
 
     private async Task SendMessage()
     {
+        // 生成中の連打で API が多重に呼ばれないようにする
+        if (IsLoading)
+        {
+            return;
+        }
+
         IsLoading = true;
 
         try
         {
-            var result = await KasuUsoService.GenerateAsync(Keyword, SelectedMonth);
-            ChatResponse = result.Message;
+            var result = await GenerateKasuUso.ExecuteAsync(
+                new GenerateKasuUsoCommand(Keyword, SelectedMonth));
+            ChatResponse = result.DisplayText;
         }
         finally
         {
@@ -236,19 +232,17 @@
 
     private void OnMonthSelectionChanged()
     {
-        MetricsService.RecordMonthSelection(SelectedMonth);
+        UsageMetrics.SeasonMonthSelected(_seasonMonth);
     }
 
     private void RecordShareClick(string platform)
     {
-        MetricsService.RecordShareButtonClick(platform);
+        UsageMetrics.ShareButtonClicked(platform);
     }
 
     private string BuildShareText()
     {
-        var message = string.IsNullOrWhiteSpace(ChatResponse)
-            ? string.Empty
-            : ChatResponse.Replace("<br>", "\n").Trim();
+        var message = ChatResponse.Trim();
 
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(message))
@@ -286,7 +280,7 @@
         // セッション終了時にメトリクスから削除
         if (!string.IsNullOrEmpty(_sessionId))
         {
-            MetricsService.DecrementActiveSession(_sessionId);
+            UsageMetrics.SessionEnded(_sessionId);
         }
     }
 }
