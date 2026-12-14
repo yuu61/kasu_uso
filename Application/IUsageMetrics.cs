@@ -5,7 +5,7 @@ namespace kasu_uso.Application;
 /// <summary>
 /// 利用状況を計測するためのポート。計測基盤（Prometheus など）はインフラ層が実装する。
 /// </summary>
-public interface IUsageMetrics
+internal interface IUsageMetrics
 {
     void SessionStarted(string sessionId);
 

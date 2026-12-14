@@ -1,6 +1,6 @@
-using System.Diagnostics;
-using kasu_uso.Domain;
+﻿using kasu_uso.Domain;
 using kasu_uso.Infrastructure.Monitoring;
+using System.Diagnostics;
 
 namespace kasu_uso.Infrastructure.Llm;
 
@@ -63,7 +63,7 @@ internal abstract class LlmKasuUsoGenerator<TClient> : IKasuUsoGenerator
         var stopwatch = Stopwatch.StartNew();
         try
         {
-            var text = await RequestTextAsync(client, prompt, deadline.Token);
+            var text = await RequestTextAsync(client, prompt, deadline.Token).ConfigureAwait(false);
             if (!KasuUso.TryFromGeneratedText(text, out var kasuUso))
             {
                 throw new KasuUsoGenerationException(
@@ -85,10 +85,10 @@ internal abstract class LlmKasuUsoGenerator<TClient> : IKasuUsoGenerator
 
             _metrics.RecordCall(Provider, Model, succeeded: false, stopwatch.Elapsed);
             _metrics.RecordError(Provider, failure.ErrorCode);
-            _logger.Log(
+            LlmLog.GenerationFailed(
+                _logger,
                 IsOperationalFailure(failure) ? LogLevel.Error : LogLevel.Warning,
                 ex,
-                "{Provider} での生成に失敗しました（{ErrorCode}, model={Model}）",
                 Provider,
                 failure.ErrorCode,
                 Model);
@@ -140,4 +140,18 @@ internal abstract class LlmKasuUsoGenerator<TClient> : IKasuUsoGenerator
         var created = CreateClient(apiKey);
         return Interlocked.CompareExchange(ref _client, created, null) ?? created;
     }
+}
+
+/// <summary>生成 AI の呼び出しに関するログ。</summary>
+internal static partial class LlmLog
+{
+    // 失敗の種類によって Error / Warning を呼び出し側で選ぶため、レベルは引数で受け取る。
+    [LoggerMessage(EventId = 200, Message = "{Provider} での生成に失敗しました（{ErrorCode}, model={Model}）")]
+    public static partial void GenerationFailed(
+        ILogger logger,
+        LogLevel level,
+        Exception exception,
+        LlmProvider provider,
+        string errorCode,
+        string model);
 }

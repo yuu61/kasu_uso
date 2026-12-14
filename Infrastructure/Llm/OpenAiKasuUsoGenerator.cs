@@ -1,8 +1,8 @@
-using System.ClientModel;
-using kasu_uso.Domain;
+﻿using kasu_uso.Domain;
 using kasu_uso.Infrastructure.Monitoring;
 using Microsoft.Extensions.Options;
 using OpenAI.Responses;
+using System.ClientModel;
 
 // Responses API の型は OpenAI .NET SDK 上では評価用 (Experimental) 扱いで、
 // SDK の更新で破壊的変更が入りうる。影響をこのファイルに閉じ込めたうえで利用する。
@@ -58,15 +58,18 @@ internal sealed class OpenAiKasuUsoGenerator : LlmKasuUsoGenerator<ResponsesClie
         {
             options.ReasoningOptions = new ResponseReasoningOptions
             {
+                // API が受け付ける値は小文字（none / low / ...）なので、大文字ではなく小文字にそろえる。
+#pragma warning disable CA1308
                 ReasoningEffortLevel = new ResponseReasoningEffortLevel(
                     _options.ReasoningEffort.Trim().ToLowerInvariant()),
+#pragma warning restore CA1308
             };
         }
 
         ResponseResult response;
         try
         {
-            response = (await client.CreateResponseAsync(options, cancellationToken)).Value;
+            response = (await client.CreateResponseAsync(options, cancellationToken).ConfigureAwait(false)).Value;
         }
         catch (ClientResultException ex) when (ex.Status == 0)
         {

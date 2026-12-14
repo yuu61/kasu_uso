@@ -5,7 +5,7 @@ namespace kasu_uso.Application;
 /// <summary>
 /// キーワードと季節から「カスの嘘」を生成するユースケース。
 /// </summary>
-public sealed class GenerateKasuUsoUseCase
+internal sealed class GenerateKasuUsoUseCase
 {
     private readonly IKasuUsoGenerator _generator;
     private readonly IUsageMetrics _metrics;
@@ -43,7 +43,7 @@ public sealed class GenerateKasuUsoUseCase
 
         try
         {
-            var kasuUso = await _generator.GenerateAsync(prompt, cancellationToken);
+            var kasuUso = await _generator.GenerateAsync(prompt, cancellationToken).ConfigureAwait(false);
             return GenerateKasuUsoResult.Succeeded(kasuUso);
         }
         catch (KasuUsoGenerationException ex)

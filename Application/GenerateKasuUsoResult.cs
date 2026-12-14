@@ -1,10 +1,10 @@
+﻿using kasu_uso.Domain;
 using System.Diagnostics.CodeAnalysis;
-using kasu_uso.Domain;
 
 namespace kasu_uso.Application;
 
 /// <summary>嘘の生成依頼に対する結果。</summary>
-public sealed record GenerateKasuUsoResult
+internal sealed record GenerateKasuUsoResult
 {
     private GenerateKasuUsoResult(KasuUso? kasuUso, string? errorMessage, string? errorCode)
     {

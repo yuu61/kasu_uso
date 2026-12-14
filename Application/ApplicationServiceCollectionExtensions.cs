@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace kasu_uso.Application;
 
-public static class DependencyInjection
+internal static class ApplicationServiceCollectionExtensions
 {
     public static IServiceCollection AddKasuUsoApplication(this IServiceCollection services)
     {

@@ -4,7 +4,7 @@ namespace kasu_uso.Domain;
 /// 「カスの嘘」とは何か（取るに足らない・すぐ嘘と分かる・季節感がある等）というルールを、
 /// 生成 AI への依頼内容として組み立てるドメインサービス。
 /// </summary>
-public static class KasuUsoPromptPolicy
+internal static class KasuUsoPromptPolicy
 {
     public static KasuUsoPrompt Build(Keyword keyword, SeasonMonth seasonMonth, DateTimeOffset now)
     {

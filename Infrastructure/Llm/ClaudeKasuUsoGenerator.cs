@@ -110,7 +110,7 @@ internal sealed class ClaudeKasuUsoGenerator : LlmKasuUsoGenerator<AnthropicClie
         BetaMessage message;
         try
         {
-            message = await client.Beta.Messages.Create(parameters, cancellationToken);
+            message = await client.Beta.Messages.Create(parameters, cancellationToken).ConfigureAwait(false);
         }
         catch (AnthropicApiException ex)
         {

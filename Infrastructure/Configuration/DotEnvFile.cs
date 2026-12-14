@@ -19,7 +19,7 @@ namespace kasu_uso.Infrastructure.Configuration;
 /// </list>
 /// 複数行にわたる値や変数の展開（<c>${OTHER}</c>）には対応しない。
 /// </remarks>
-public static partial class DotEnvFile
+internal static partial class DotEnvFile
 {
     public const string DefaultFileName = ".env";
 
@@ -75,7 +75,7 @@ public static partial class DotEnvFile
                 line = line["export ".Length..].TrimStart();
             }
 
-            var separator = line.IndexOf('=');
+            var separator = line.IndexOf('=', StringComparison.Ordinal);
             var key = separator > 0 ? line[..separator].Trim() : string.Empty;
             if (!KeyPattern().IsMatch(key) || !TryParseValue(line[(separator + 1)..].Trim(), out var value))
             {
@@ -160,7 +160,7 @@ public static partial class DotEnvFile
 /// <summary><see cref="DotEnvFile.Parse"/> の結果。</summary>
 /// <param name="Variables">有効な値を持つキーと値（同じキーは後勝ち）。</param>
 /// <param name="InvalidLineNumbers">書式が誤っていて読み飛ばした行番号（1 始まり）。</param>
-public sealed record DotEnvParseResult(
+internal sealed record DotEnvParseResult(
     IReadOnlyDictionary<string, string> Variables,
     IReadOnlyList<int> InvalidLineNumbers);
 
@@ -170,7 +170,7 @@ public sealed record DotEnvParseResult(
 /// <param name="AppliedKeys">環境変数に設定したキー。</param>
 /// <param name="SkippedKeys">すでに環境変数が設定されていたため使わなかったキー。</param>
 /// <param name="InvalidLineNumbers">書式が誤っていて読み飛ばした行番号（1 始まり）。</param>
-public sealed record DotEnvLoadResult(
+internal sealed record DotEnvLoadResult(
     string Path,
     bool Found,
     IReadOnlyList<string> AppliedKeys,
@@ -182,27 +182,47 @@ public sealed record DotEnvLoadResult(
     {
         if (!Found)
         {
-            logger.LogInformation(".env は見つかりませんでした（{Path}）。環境変数と appsettings.json の値を使います", Path);
+            DotEnvLog.NotFound(logger, Path);
             return;
         }
 
-        logger.LogInformation(
-            ".env を読み込みました（{Path}）: {AppliedKeys}",
-            Path,
-            AppliedKeys.Count > 0 ? string.Join(", ", AppliedKeys) : "なし");
+        if (AppliedKeys.Count > 0)
+        {
+            DotEnvLog.Loaded(logger, Path, AppliedKeys);
+        }
+        else
+        {
+            DotEnvLog.LoadedNothing(logger, Path);
+        }
 
         if (SkippedKeys.Count > 0)
         {
-            logger.LogInformation(
-                "次のキーは環境変数が設定済みのため .env の値を使いませんでした: {SkippedKeys}",
-                string.Join(", ", SkippedKeys));
+            DotEnvLog.KeysSkipped(logger, SkippedKeys);
         }
 
         if (InvalidLineNumbers.Count > 0)
         {
-            logger.LogWarning(
-                ".env の次の行は書式が正しくないため読み飛ばしました: {LineNumbers} 行目",
-                string.Join(", ", InvalidLineNumbers));
+            DotEnvLog.InvalidLines(logger, InvalidLineNumbers);
         }
     }
+}
+
+/// <summary><c>.env</c> の読み込みに関するログ。キー名と行番号だけを出し、値は出さない。</summary>
+/// <remarks>一覧を受け取る引数は、ログ出力時に「, 」区切りで書き出される。</remarks>
+internal static partial class DotEnvLog
+{
+    [LoggerMessage(EventId = 100, Level = LogLevel.Information, Message = ".env は見つかりませんでした（{Path}）。環境変数と appsettings.json の値を使います")]
+    public static partial void NotFound(ILogger logger, string path);
+
+    [LoggerMessage(EventId = 101, Level = LogLevel.Information, Message = ".env を読み込みました（{Path}）: {AppliedKeys}")]
+    public static partial void Loaded(ILogger logger, string path, IReadOnlyList<string> appliedKeys);
+
+    [LoggerMessage(EventId = 102, Level = LogLevel.Information, Message = ".env を読み込みました（{Path}）: なし")]
+    public static partial void LoadedNothing(ILogger logger, string path);
+
+    [LoggerMessage(EventId = 103, Level = LogLevel.Information, Message = "次のキーは環境変数が設定済みのため .env の値を使いませんでした: {SkippedKeys}")]
+    public static partial void KeysSkipped(ILogger logger, IReadOnlyList<string> skippedKeys);
+
+    [LoggerMessage(EventId = 104, Level = LogLevel.Warning, Message = ".env の次の行は書式が正しくないため読み飛ばしました: {LineNumbers} 行目")]
+    public static partial void InvalidLines(ILogger logger, IReadOnlyList<int> lineNumbers);
 }

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace kasu_uso.Infrastructure;
 
-public static class DependencyInjection
+internal static class InfrastructureServiceCollectionExtensions
 {
     public static IServiceCollection AddKasuUsoInfrastructure(this IServiceCollection services)
     {

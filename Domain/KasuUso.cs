@@ -7,7 +7,7 @@ namespace kasu_uso.Domain;
 /// 生成された「カスの嘘」。
 /// 本文は HTML を含まないプレーンテキストで、改行は <c>\n</c> に正規化して保持する。
 /// </summary>
-public sealed partial record KasuUso
+internal sealed partial record KasuUso
 {
     /// <summary>
     /// 生成 AI に改行位置を示させるための目印。

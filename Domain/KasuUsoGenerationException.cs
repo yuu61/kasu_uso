@@ -1,7 +1,7 @@
 namespace kasu_uso.Domain;
 
 /// <summary>嘘を生成できなかった理由。</summary>
-public enum GenerationFailureReason
+internal enum GenerationFailureReason
 {
     /// <summary>API キーが設定されていない。</summary>
     MissingApiKey,
@@ -31,7 +31,7 @@ public enum GenerationFailureReason
 /// <summary>
 /// <see cref="IKasuUsoGenerator"/> が嘘を生成できなかったことを表す例外。
 /// </summary>
-public sealed class KasuUsoGenerationException : Exception
+internal sealed class KasuUsoGenerationException : Exception
 {
     public KasuUsoGenerationException(
         GenerationFailureReason reason,
@@ -42,6 +42,22 @@ public sealed class KasuUsoGenerationException : Exception
     {
         Reason = reason;
         HttpStatus = httpStatus;
+    }
+
+    // 以下は例外型の標準コンストラクター（CA1032）。理由は Unknown になる。
+    public KasuUsoGenerationException()
+        : this(GenerationFailureReason.Unknown, "嘘を生成できませんでした。")
+    {
+    }
+
+    public KasuUsoGenerationException(string message)
+        : this(GenerationFailureReason.Unknown, message)
+    {
+    }
+
+    public KasuUsoGenerationException(string message, Exception innerException)
+        : this(GenerationFailureReason.Unknown, message, innerException: innerException)
+    {
     }
 
     public GenerationFailureReason Reason { get; }

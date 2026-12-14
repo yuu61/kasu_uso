@@ -4,7 +4,7 @@ namespace kasu_uso.Domain;
 /// 嘘のテーマとして利用者が指定するキーワード。
 /// 空（未指定）は許容し、その場合はテーマおまかせで生成する。
 /// </summary>
-public sealed record Keyword
+internal sealed record Keyword
 {
     /// <summary>公開サイトで入力が際限なく大きくなるのを防ぐための上限文字数。</summary>
     public const int MaxLength = 200;

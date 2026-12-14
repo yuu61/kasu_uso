@@ -5,4 +5,4 @@ namespace kasu_uso.Application;
 /// </summary>
 /// <param name="Keyword">利用者が入力したキーワード。</param>
 /// <param name="SeasonMonth">選択された月（"Auto" または "1"〜"12"）。</param>
-public sealed record GenerateKasuUsoCommand(string? Keyword, string? SeasonMonth);
+internal sealed record GenerateKasuUsoCommand(string? Keyword, string? SeasonMonth);

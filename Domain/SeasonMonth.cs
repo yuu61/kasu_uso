@@ -6,7 +6,7 @@ namespace kasu_uso.Domain;
 /// 嘘に織り込む季節感の基準となる月。
 /// 「自動（現在の月）」か、1〜12 月のいずれかを表す。
 /// </summary>
-public readonly record struct SeasonMonth
+internal readonly record struct SeasonMonth
 {
     private const string AutoValue = "Auto";
 

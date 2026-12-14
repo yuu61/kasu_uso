@@ -121,6 +121,9 @@ internal sealed class PrometheusMetrics : IUsageMetrics, IMetricsCatalog, ILlmAp
 
     private sealed record ApiMetrics(Counter Calls, Histogram Duration, Counter Errors, string Names)
     {
+        private static readonly string[] CallLabelNames = ["status", "model"];
+        private static readonly string[] ErrorLabelNames = ["error_type"];
+
         public static ApiMetrics Create(string prefix, string displayName, double[] durationBuckets)
         {
             var callsName = $"kasu_uso_{prefix}_api_calls_total";
@@ -128,12 +131,12 @@ internal sealed class PrometheusMetrics : IUsageMetrics, IMetricsCatalog, ILlmAp
             var errorsName = $"kasu_uso_{prefix}_api_errors_total";
 
             return new ApiMetrics(
-                Metrics.CreateCounter(callsName, $"{displayName}呼び出し回数", new[] { "status", "model" }),
+                Metrics.CreateCounter(callsName, $"{displayName}呼び出し回数", CallLabelNames),
                 Metrics.CreateHistogram(
                     durationName,
                     $"{displayName}応答時間",
                     new HistogramConfiguration { Buckets = durationBuckets }),
-                Metrics.CreateCounter(errorsName, $"{displayName}エラー回数", new[] { "error_type" }),
+                Metrics.CreateCounter(errorsName, $"{displayName}エラー回数", ErrorLabelNames),
                 $"{callsName}, {durationName}, {errorsName}");
         }
     }
