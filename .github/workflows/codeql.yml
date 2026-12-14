@@ -50,3 +50,21 @@ jobs:
         uses: github/codeql-action/analyze@v4
         with:
           category: "/language:csharp"
+          upload: failure-only
+          output: ${{ runner.temp }}/codeql-results
+
+      # .NET が生成する RegexGenerator.g.cs の既知の品質警告 2 種類だけを報告から除く。
+      - name: Filter regex generator quality alerts
+        run: |
+          jq -e --arg generated_path '/generated/System.Text.RegularExpressions.Generator/System.Text.RegularExpressions.Generator.RegexGenerator/RegexGenerator.g.cs' '
+            del(.runs[].results[]? | select(
+              (.ruleId == "cs/nested-if-statements" or .ruleId == "cs/useless-assignment-to-local")
+              and (.locations[0].physicalLocation.artifactLocation.uri // "" | endswith($generated_path))
+            ))
+          ' "$RUNNER_TEMP/codeql-results/csharp.sarif" > "$RUNNER_TEMP/csharp-filtered.sarif"
+
+      - name: Upload CodeQL results
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ runner.temp }}/csharp-filtered.sarif
+          category: "/language:csharp"

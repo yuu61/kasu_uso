@@ -12,6 +12,7 @@ internal sealed class ApiKeyResolver
         _configuration = configuration;
     }
 
+    /// <summary>優先順に設定を調べ、空でない API キーを探す。</summary>
     /// <param name="configurationKeys">優先順に並べた設定キー。</param>
     /// <returns>最初に見つかった API キー。どこにも無ければ <c>null</c>。</returns>
     public string? Resolve(IEnumerable<string> configurationKeys) => configurationKeys

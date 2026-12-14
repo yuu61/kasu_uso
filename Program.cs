@@ -7,7 +7,7 @@ using Prometheus;
 // 作業ディレクトリ（appsettings.json と同じ場所）の .env を環境変数として読み込む。
 // 設定の組み立てより前に読むことで、.env の値は本物の環境変数と同じ扱いになる。
 // すでに設定されている環境変数は上書きしない。
-var dotEnv = DotEnvFile.Load(Path.Combine(Directory.GetCurrentDirectory(), DotEnvFile.DefaultFileName));
+var dotEnv = DotEnvFile.Load(Path.Join(Directory.GetCurrentDirectory(), DotEnvFile.DefaultFileName));
 
 var builder = WebApplication.CreateBuilder(args);
 

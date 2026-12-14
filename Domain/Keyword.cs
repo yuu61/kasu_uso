@@ -16,6 +16,7 @@ internal sealed record Keyword
 
     public string Value { get; }
 
+    /// <summary>入力の前後の空白を取り除き、キーワードを作成する。</summary>
     /// <exception cref="DomainRuleViolationException">上限文字数を超えている場合。</exception>
     public static Keyword Create(string? raw)
     {

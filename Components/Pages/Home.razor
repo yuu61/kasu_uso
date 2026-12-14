@@ -131,20 +131,21 @@
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
             await JSRuntime.InvokeVoidAsync("navigator.clipboard.writeText", cts.Token, textToCopy);
-
-            await ShowCopySuccessAsync();
-            Logger.LogInformation("クリップボードコピー成功");
         }
-        catch (JSException jsEx)
+        catch (JSDisconnectedException ex)
         {
-            Logger.LogWarning(jsEx, "JavaScript Clipboard APIエラー");
-            await ShowFallbackCopyMessage(textToCopy);
+            Logger.LogDebug(ex, "ブラウザーとの接続が切れたためクリップボードにコピーできませんでした");
+            return;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is JSException or OperationCanceledException)
         {
             Logger.LogWarning(ex, "クリップボードコピーに失敗しました");
             await ShowFallbackCopyMessage(textToCopy);
+            return;
         }
+
+        await ShowCopySuccessAsync();
+        Logger.LogInformation("クリップボードコピー成功");
     }
 
     private async Task ShowCopySuccessAsync()
@@ -170,9 +171,9 @@
             var message = $"コピーできませんでした。\n\n以下をタップして長押しでコピーしてください:\n\n{text}";
             await JSRuntime.InvokeVoidAsync("alert", message);
         }
-        catch
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException)
         {
-            Logger.LogError("フォールバックメッセージの表示も失敗しました");
+            Logger.LogError(ex, "フォールバックメッセージの表示も失敗しました");
         }
     }
 
